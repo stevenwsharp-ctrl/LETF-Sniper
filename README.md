@@ -99,3 +99,14 @@ The Human Factor card shows where the crowd's money goes. It is at the top of th
 **Spider web.** The card sends `hf.low`, `hf.med` and `hf.high` for each place to its ETF, to its leveraged funds (bear funds with the sign flipped) and to its large stocks (for example NVDA, AMD and TSM get the semis flow). It sends `hf.mood` to the main risk assets (SOXL, TQQQ, SPXL, BTC, ETH and others; SOXS, SQQQ, SPXS with the sign flipped). The web learns the weights. The EV governor can cut or mute each part (`EVR.factor(site, "hf.low")`).
 
 **Data.** Yahoo bars through the same Cloudflare Worker (`/chart`): daily bars every 30 minutes, 5-minute bars every 2 minutes (slower when the tab is hidden). You do not have to change the Worker. Test: `node tests/hf.test.mjs` (SOXX Sniper repo). It is context, not advice.
+
+## Why use Hyperdash
+
+- **See the smart money.** Hyperdash sorts Hyperliquid traders into cohorts by all-time profit and size. You see what the most profitable and the least profitable traders hold now.
+- **Follow any wallet.** See open positions, entry prices, leverage and liquidation prices.
+- **Check a signal at the source.** This tracker uses Hyperdash data. Open Hyperdash to look at the same cohorts and wallets.
+- **One place for many markets.** Crypto, stocks, indices, commodities and FX that trade on Hyperliquid.
+
+**[Join Hyperdash](https://hyperdash.com/join/shaaarrrp)**
+
+_Referral link: the owner of this repo can get a reward when you join._
