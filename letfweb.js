@@ -2,7 +2,12 @@
    Signals, one set per underlying asset (all its funds are one bet), sent under the most traded LONG fund on it:
    - letf.crowd   $ traded today in bull funds vs bear funds of the same asset: where leveraged retail is leaning
    - letf.gap     that fund vs its implied move (a premium or discount to its own target)
-   - letf.setup   the level-to-level setup read from the underlying's chart (when a fund on it is open)
+   - letf.setup   the level-to-level setup read from the underlying's chart (when a fund on it is open).
+                  Size ±0.6 for a full SETUP (3 of 3 filters), ±0.3 for LEAN (2 of 3). LETF agent, Dec 2 (council yes, Dec 1):
+                  after SPY, LEAN no-stop plans are about 0 (older −0.13%, newer +0.15%, day z 0.47) and full SETUP plans win
+                  (older +0.04%, newer +0.56%, day z 1.35). The rule "LEAN below full" was fitted on the older half; the newer
+                  half and the day count keep the order. Half, not 0: LEAN is not proven negative. Before, both sent ±0.6, so
+                  the LEAN noise pulled down the weight the web learns for full SETUPs.
    The web scores each against what the fund did next and learns whether to follow or fade it.
    Graphics: the web on the scanner page, and its forecast on each fund page. Uses: UNI, ROWS, QT, curF, setupOf, Web. */
 (function () {
@@ -20,7 +25,7 @@
       if (bull + bear >= 2e6 && bear > 0) Web.emit("letf.crowd", R.s, c1((bull - bear) / (bull + bear)), "LETF · leveraged money in bull vs bear funds of the same asset");
       if (isFinite(R.gap) && Math.abs(R.gap) >= 0.003) Web.emit("letf.gap", R.s, c1(R.gap / 0.01), "LETF · fund vs its implied move (premium +)");
     });
-    try { if (typeof curF !== "undefined" && curF) { const f = UMAP[curF] || {}, S = setupOf(curF); if (S && S.U && rep[f.u]) { if (S.U.side) Web.emit("letf.setup", rep[f.u], S.U.side * 0.6, "LETF · level-to-level setup on the underlying's chart"); } } } catch (e) { }
+    try { if (typeof curF !== "undefined" && curF) { const f = UMAP[curF] || {}, S = setupOf(curF); if (S && S.U && rep[f.u]) { if (S.U.side) Web.emit("letf.setup", rep[f.u], S.U.side * (/^LEAN/.test(S.U.verdict || "") ? 0.3 : 0.6), "LETF · level-to-level setup on the underlying's chart"); } } } catch (e) { }
     draw();
   }
   // graphics
