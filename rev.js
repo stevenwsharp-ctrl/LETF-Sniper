@@ -86,8 +86,19 @@
   // scorecards (Nov 8 - 19); on the 2 market days the flags were shown again (Nov 18, 19) the limit fade of the turns made
   // +0.14% and +0.77% (the turns failed). No fitted value: level 0, as before. The flag comes back when the mean or the
   // newer half is above 0.
-  const held = id => { const x = window.EVR && EVR.item("letf", id); return !!(x && x.status !== "back" && x.ev < 0 && x.recent < 0); };
-  const heldWhy = id => { const x = window.EVR && EVR.item("letf", id); return x && x.older < 0 ? "both test halves lose" : "the test and its newer half lose"; };
+  // Dec 3 2026 (LETF agent): the hold above still leaked. The follow test of all turns stays near 0 (mean between -0.23% and
+  // +0.06% on all 26 scorecards Nov 8 - Dec 3, never BACK), so a small move above 0 brought the flags back. Live record of
+  // the market days on which the page showed the turn flags (ruling of the evening before; per-day result from the
+  // scorecard days field): Nov 18 -0.13% (11), Nov 19 -0.67% (17), Nov 23 -0.18% (37), Nov 24 -0.19% (8), Nov 25 -0.41% (5),
+  // Dec 2 +0.05% (16), Dec 3 -0.09% (10): 6 of 7 days lost, -0.22% per turn (104 turns); older 4 days and newer 3 days both
+  // below 0. On the same 7 days the limit fade of the turns (fade.rev.15m) was above 0 on 7 of 7 days. New rule, no fitted
+  // value: a follow flag for turns shows only while its test is BACK (proven positive EV). The flags come back by themselves
+  // when the scorecard backs the rule. loses() keeps the old condition for the card text.
+  const loses = id => { const x = window.EVR && EVR.item("letf", id); return !!(x && x.status !== "back" && x.ev < 0 && x.recent < 0); };
+  // HARD turns are a subset of all turns: they show only while all turns are backed (min of the two factors below), and
+  // their own test keeps the old loss hold, so a backed all-turns rule does not hide the stronger HARD turns.
+  const held = id => { const x = window.EVR && EVR.item("letf", id); return id === "rev.hard.15m" ? loses(id) : !!(x && x.status !== "back"); };
+  const heldWhy = id => { const x = window.EVR && EVR.item("letf", id); return !x ? "no test" : loses(id) ? (x.older < 0 ? "both test halves lose" : "the test and its newer half lose") : `no proven edge (${x.status.toUpperCase()}): turn flags show only when the test backs them`; };
   // default OFF (Nov 19): the turn rule was proven negative (MUTE, Nov 8). Before the scorecard is loaded (first visit, no
   // cache for 2 days, or the fetch failed) the factor was 1, so the scanner showed turn flags at full weight in that gap.
   // Nov 20 (council task): the default-OFF case now comes from the shared EVR.factor(tr, id, { off: true }) (evrules.js v2),
@@ -126,7 +137,7 @@
   const evTxt = (id, lab) => { const x = window.EVR && EVR.item("letf", id); if (!x) return ""; const fast = /^fast/.test(id), col = x.status === "mute" ? "down" : x.status === "back" ? "up" : x.status === "cut" ? "" : "";
     const lim = LIM[id] && EVR.item("letf", LIM[id]), limOk = lim && lim.status === "back" && lim.older > 0 && lim.recent > 0 && (dayRec(lim) || { st: 0 }).st >= 3;
     // a negative follow test does not make the fade a trade: the fade counts only when its limit-entry test passes
-    const what = fast ? (x.older * x.recent < 0 ? "no clear edge: the two halves of the test disagree" : x.ev > 0 ? "follow fast moves" : lim && !limOk ? "do not follow; the limit-entry fade is not proven yet" : "fade fast moves") : x.status === "mute" ? "muted: no flags in the scanner" : held(id) ? "kept muted: " + heldWhy(id) + ", no flags in the scanner" : id === "rev.hard.15m" && revF("rev.all.15m") === 0 ? "muted with all turns: HARD turns are part of them" : x.status === "back" ? "backed" : x.status === "cut" ? (id === "rev.hard.15m" && revF("rev.all.15m") === 0 ? "muted with all turns: HARD turns are part of them" : "half weight") : "watch";
+    const what = fast ? (x.older * x.recent < 0 ? "no clear edge: the two halves of the test disagree" : x.ev > 0 ? "follow fast moves" : lim && !limOk ? "do not follow; the limit-entry fade is not proven yet" : "fade fast moves") : x.status === "mute" ? "muted: no flags in the scanner" : id === "rev.hard.15m" && revF("rev.all.15m") === 0 ? "muted with all turns: HARD turns are part of them" : held(id) ? "kept muted: " + heldWhy(id) + ", no flags in the scanner" : x.status === "back" ? "backed" : x.status === "cut" ? (id === "rev.hard.15m" && revF("rev.all.15m") === 0 ? "muted with all turns: HARD turns are part of them" : "half weight") : "watch";
     // the opposite reading counts only when it holds on the older half AND on the newer half of the test (walk-forward)
     const both = x.ev < 0 && x.older < 0 && x.recent < 0 && (x.status === "mute" || x.status === "cut" || (!fast && held(id)));
     const fade = both ? ` · <b style="color:var(--amber,#ffb547)">Opposite reading:</b> ${fast ? "after a fast move, price tended to come back" : "a turn tended to fail and the old direction came back"} (${isFinite(x.hit) ? Math.round((1 - x.hit) * 100) + "% of cases, " : ""}${LIM[id] && EVR.item("letf", LIM[id]) ? "close to close, not a price a limit order gets: " : ""}older half ${pc(-x.older, 2)}, newer half ${pc(-x.recent, 2)} per 15 min). Do not chase it. ${id === "rev.hard.15m" ? "" : limTxt(LIM[id])}` : "";
